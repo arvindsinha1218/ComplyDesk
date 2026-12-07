@@ -1,0 +1,144 @@
+// ComplyDesk — AI compliance & audit evidence automation
+// SQLite for local dev. For production (Neon Postgres) change provider to "postgresql".
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id           String   @id @default(cuid())
+  name         String
+  industry     String   @default("Fintech") // Fintech | NBFC | IT Services | SaaS
+  plan         String   @default("starter") // starter | growth | enterprise
+  aiUsed       Int      @default(0)
+  aiResetAt    DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  users         User[]
+  frameworks    OrgFramework[]
+  documents     Document[]
+  links         EvidenceLink[]
+  requirements  RequirementState[]
+  tasks         Task[]
+  notifications Notification[]
+  activity      Activity[]
+}
+
+model User {
+  id        String       @id @default(cuid())
+  email     String       @unique
+  name      String
+  password  String
+  role      String       @default("MEMBER") // ADMIN | MEMBER | AUDITOR (read-only + evidence review)
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+}
+
+/// A framework the organisation is tracking (catalog lives in src/lib/frameworks.ts).
+model OrgFramework {
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  frameworkId String // pci | iso27001 | vapt | certin | dpdp
+  auditDate   DateTime?
+  enabledAt   DateTime     @default(now())
+
+  @@id([orgId, frameworkId])
+}
+
+/// Per-org overrides for a catalog requirement.
+model RequirementState {
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  requirementId String // e.g. "pci:11.4.1"
+  notApplicable Boolean      @default(false)
+  owner         String?
+  note          String?
+
+  @@id([orgId, requirementId])
+}
+
+model Document {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  title       String
+  category    String       @default("other") // policy | certificate | report | screenshot | log | contract | other
+  fileName    String?
+  storedName  String?
+  mimeType    String?
+  size        Int          @default(0)
+  issuedAt    DateTime?
+  expiresAt   DateTime?
+  owner       String?
+  notes       String?
+  aiSummary   String?
+  uploadedBy  String
+  createdAt   DateTime     @default(now())
+  links       EvidenceLink[]
+}
+
+model EvidenceLink {
+  id            String       @id @default(cuid())
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  documentId    String
+  document      Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  requirementId String
+  status        String       @default("pending") // pending | approved | rejected
+  reviewComment String?
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime     @default(now())
+
+  @@unique([documentId, requirementId])
+  @@index([orgId, requirementId])
+}
+
+model Task {
+  id            String       @id @default(cuid())
+  orgId         String
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  requirementId String?
+  frameworkId   String?
+  source        String       @default("manual") // manual | vapt | gap | expiry
+  severity      String       @default("medium") // critical | high | medium | low
+  status        String       @default("open") // open | in_progress | done
+  assignee      String?
+  dueDate       DateTime?
+  closedAt      DateTime?
+  refKey        String? // de-duplication key for auto-created tasks
+  createdAt     DateTime     @default(now())
+
+  @@unique([orgId, refKey])
+}
+
+model Notification {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  kind      String // expiry | expired | overdue
+  message   String
+  refKey    String
+  read      Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  @@unique([orgId, refKey])
+}
+
+model Activity {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  actor     String
+  action    String
+  detail    String?
+  createdAt DateTime     @default(now())
+}

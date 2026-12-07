@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@utility card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+@utility btn { @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-teal-600 text-white hover:bg-teal-700; }
+@utility btn-ghost { @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50; }
+@utility input { @apply w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100; }
+@utility th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
+@utility td { @apply px-3 py-2 text-sm text-slate-700; }
+
+.prose-md h1, .prose-md h2, .prose-md h3 { font-weight: 600; margin: .75rem 0 .25rem; }
+.prose-md ul { list-style: disc; padding-left: 1.25rem; }
+.prose-md ol { list-style: decimal; padding-left: 1.25rem; }
+.prose-md p { margin: .4rem 0; }
+
+@media print {
+  aside, .no-print { display: none !important; }
+  main { padding: 0 !important; }
+  body { background: white; }
+}
