@@ -6,7 +6,7 @@ import { useMe } from "../components/Layout";
 import { Badge, Empty, ErrorText, Field, Modal, PageHeader, Stat } from "../components/ui";
 import TaskForm from "../components/TaskForm";
 
-const SOURCES = ["", "manual", "vapt", "gap", "expiry"];
+const SOURCES = ["", "manual", "vapt", "gap", "expiry", "monitor"];
 
 export default function Tasks() {
   const qc = useQueryClient();
@@ -21,7 +21,7 @@ export default function Tasks() {
     mutationFn: ({ id, s }: { id: string; s: string }) => api(`/tasks/${id}`, { method: "PATCH", json: { status: s } }),
     onSuccess: () => ["tasks", "framework", "dashboard"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
   });
-  const canWrite = me?.role !== "AUDITOR";
+  const canWrite = !["AUDITOR", "VIEWER"].includes(me?.role ?? "");
   const overdue = tasks.filter((t) => t.status !== "done" && t.dueDate && new Date(t.dueDate) < new Date()).length;
 
   return (

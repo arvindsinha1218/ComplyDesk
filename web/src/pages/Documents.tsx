@@ -16,7 +16,7 @@ export default function Documents() {
   const params = new URLSearchParams({ ...(q && { q }), ...(category && { category }), ...(expiring && { expiring }) });
   const { data: docs = [], isLoading } = useQuery<Doc[]>({ queryKey: ["documents", params.toString()], queryFn: () => api(`/documents?${params}`) });
   const del = useMutation({ mutationFn: (id: string) => api(`/documents/${id}`, { method: "DELETE" }), onSuccess: () => ["documents", "framework", "dashboard"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })) });
-  const canWrite = me?.role !== "AUDITOR";
+  const canWrite = !["AUDITOR", "VIEWER"].includes(me?.role ?? "");
 
   return (
     <div>

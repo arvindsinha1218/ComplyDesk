@@ -2,6 +2,36 @@ import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, daysUntil, fmtDate, type ReqStatus } from "../lib/api";
 import { Badge, Empty, PageHeader, Progress, Stat } from "../components/ui";
+import { SevCount, riskTone } from "./Monitoring";
+
+type MonSummary = { total: number; healthy: number; needsAction: number; certsExpiring: number; domainsExpiring: number; down: number; openFindings: Record<string, number>; worst: { id: string; hostname: string; riskScore: number | null; uptime: string | null }[] };
+
+function MonitoringCard() {
+  const { data: m } = useQuery<MonSummary>({ queryKey: ["domains", "summary"], queryFn: () => api("/monitoring/summary") });
+  if (!m) return null;
+  return (
+    <div className="card mt-6 p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-semibold text-slate-900">Domain monitoring</h2>
+        <Link to="/monitoring" className="text-sm text-teal-700 hover:underline">{m.total ? "View all" : "Add your first domain"} →</Link>
+      </div>
+      {!m.total ? <p className="text-sm text-slate-500">Monitor SSL certificates, domain registration, DNS, email security, headers, open ports and uptime daily — and save each scan as PCI DSS / ISO 27001 evidence.</p> : (
+        <div className="grid gap-4 text-sm sm:grid-cols-2">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div><div className="text-2xl font-semibold text-emerald-600">{m.healthy}</div><div className="text-xs text-slate-500">healthy</div></div>
+            <div><div className={`text-2xl font-semibold ${m.needsAction ? "text-red-600" : "text-slate-900"}`}>{m.needsAction}</div><div className="text-xs text-slate-500">need action</div></div>
+            <div><div className={`text-2xl font-semibold ${m.certsExpiring + m.domainsExpiring ? "text-amber-600" : "text-slate-900"}`}>{m.certsExpiring + m.domainsExpiring}</div><div className="text-xs text-slate-500">expiring ≤ 30d</div></div>
+            <div className="col-span-3 flex justify-center gap-1">{(["critical", "high", "medium", "low"] as const).filter((s) => m.openFindings[s]).map((s) => <SevCount key={s} sev={s} n={m.openFindings[s]} />)}</div>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {m.worst.map((d) => <li key={d.id} className="flex justify-between py-1.5"><Link to={`/monitoring/${d.id}`} className="text-teal-700 hover:underline">{d.hostname}</Link><span className={`font-semibold ${riskTone(d.riskScore)}`}>{d.uptime === "down" ? "down" : `risk ${d.riskScore}`}</span></li>)}
+            {!m.worst.length && <li className="py-1.5 text-emerald-700">All domains healthy</li>}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 type Dash = {
   score: number;
@@ -29,6 +59,7 @@ export default function Dashboard() {
         <Stat label="Expiring ≤ 30 days" value={stats.expiring30} tone={stats.expiring30 ? "amber" : "slate"} hint={`${stats.expired} already expired`} />
         <Stat label="Open remediation" value={stats.openTasks} tone={stats.overdueTasks ? "red" : "slate"} hint={`${stats.overdueTasks} overdue`} />
       </div>
+      <MonitoringCard />
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         {data.frameworks.map((f) => (

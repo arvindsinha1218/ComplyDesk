@@ -5,6 +5,7 @@ const SEV: Record<string, string> = {
   high: "bg-orange-100 text-orange-700 ring-orange-200",
   medium: "bg-amber-100 text-amber-700 ring-amber-200",
   low: "bg-slate-100 text-slate-600 ring-slate-200",
+  info: "bg-sky-50 text-sky-700 ring-sky-200",
 };
 const STATUS: Record<string, string> = {
   compliant: "bg-emerald-100 text-emerald-700 ring-emerald-200",
@@ -21,6 +22,10 @@ const STATUS: Record<string, string> = {
   open: "bg-red-50 text-red-700 ring-red-200",
   rejected: "bg-red-100 text-red-700 ring-red-200",
   not_applicable: "bg-slate-100 text-slate-500 ring-slate-200",
+  resolved: "bg-emerald-100 text-emerald-700 ring-emerald-200",
+  accepted: "bg-slate-100 text-slate-600 ring-slate-200",
+  up: "bg-emerald-100 text-emerald-700 ring-emerald-200",
+  down: "bg-red-100 text-red-700 ring-red-200",
 };
 
 export function Badge({ value, kind = "status" }: { value: string; kind?: "status" | "severity" }) {

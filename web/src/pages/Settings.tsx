@@ -4,6 +4,7 @@ import { Check, UserPlus } from "lucide-react";
 import { api, inr } from "../lib/api";
 import { useMe } from "../components/Layout";
 import { Badge, ErrorText, Field, Modal, PageHeader } from "../components/ui";
+import { AlertChannels, ApiKeys } from "../components/Integrations";
 
 type Plan = { id: string; name: string; priceInr: number; frameworks: number; users: number; aiPerMonth: number; highlights: string[] };
 type Billing = { plan: Plan; plans: Plan[]; usage: { frameworks: number; users: number; ai: number } };
@@ -68,6 +69,8 @@ export default function Settings() {
         </div>
         <p className="mt-2 text-xs text-slate-500">Auditors get read-only access and can approve or reject evidence — invite your QSA or ISO lead auditor instead of emailing spreadsheets.</p>
       </section>
+      {isAdmin && <AlertChannels />}
+      {isAdmin && <ApiKeys />}
       {adding && <AddUser onClose={() => setAdding(false)} />}
     </div>
   );
@@ -86,7 +89,7 @@ function AddUser({ onClose }: { onClose: () => void }) {
         <Field label="Temporary password (min 8)"><input type="password" className="input" value={form.password} onChange={set("password")} required minLength={8} /></Field>
         <Field label="Role">
           <select className="input" value={form.role} onChange={set("role")}>
-            <option value="MEMBER">Member — manage evidence & tasks</option><option value="ADMIN">Admin — plus team, frameworks, plan</option><option value="AUDITOR">Auditor — read-only + evidence review</option>
+            <option value="MEMBER">Member — manage evidence & tasks</option><option value="ADMIN">Admin — plus team, frameworks, plan</option><option value="AUDITOR">Auditor — read-only + evidence review</option><option value="VIEWER">Viewer — read-only</option>
           </select>
         </Field>
         <ErrorText error={add.error} />

@@ -45,7 +45,7 @@ r.get("/users", requireAuth, async (req, res) => {
 r.post("/users", requireAuth, requireAdmin, async (req, res) => {
   const body = z.object({
     name: z.string().min(2), email: z.string().email(), password: z.string().min(8),
-    role: z.enum(["ADMIN", "MEMBER", "AUDITOR"]),
+    role: z.enum(["ADMIN", "MEMBER", "AUDITOR", "VIEWER"]),
   }).parse(req.body);
   const { plan } = await planOf(req.user!.orgId);
   const count = await prisma.user.count({ where: { orgId: req.user!.orgId } });

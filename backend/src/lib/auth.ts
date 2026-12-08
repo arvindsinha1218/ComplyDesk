@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 
 const SECRET = process.env.JWT_SECRET || "dev-secret";
 
-export type AuthUser = { id: string; orgId: string; role: "ADMIN" | "MEMBER" | "AUDITOR"; name: string };
+export type AuthUser = { id: string; orgId: string; role: "ADMIN" | "MEMBER" | "AUDITOR" | "VIEWER"; name: string };
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -30,9 +30,9 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   }
 }
 
-/** Auditors are read-only (apart from reviewing evidence). */
+/** Auditors (apart from reviewing evidence) and viewers are read-only. */
 export function requireWrite(req: Request, res: Response, next: NextFunction) {
-  if (req.user?.role === "AUDITOR") return res.status(403).json({ error: "Auditors have read-only access" });
+  if (req.user?.role === "AUDITOR" || req.user?.role === "VIEWER") return res.status(403).json({ error: "Your role has read-only access" });
   next();
 }
 

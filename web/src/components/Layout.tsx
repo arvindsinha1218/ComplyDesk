@@ -1,19 +1,22 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, Layers, FolderOpen, ListChecks, FileBarChart, Settings, LogOut, CheckSquare, Bell, Crown } from "lucide-react";
+import { LayoutDashboard, Layers, FolderOpen, ListChecks, FileBarChart, Settings, LogOut, CheckSquare, Bell, Crown, Globe, Radar, Wrench } from "lucide-react";
 import { api, auth, fmtDate, UPGRADE_EVENT, type Me } from "../lib/api";
 import { Modal } from "./ui";
 
 export const useMe = () => useQuery<Me>({ queryKey: ["me"], queryFn: () => api<Me>("/auth/me"), staleTime: Infinity });
 
 const NAV = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/frameworks", label: "Frameworks", icon: Layers },
   { to: "/documents", label: "Evidence vault", icon: FolderOpen },
+  { to: "/monitoring", label: "Domain monitoring", icon: Globe },
+  { to: "/scan", label: "Security scan", icon: Radar },
   { to: "/tasks", label: "Remediation", icon: ListChecks },
   { to: "/reports", label: "Reports", icon: FileBarChart },
   { to: "/settings", label: "Settings & plan", icon: Settings },
+  { to: "/tools", label: "Free tools", icon: Wrench },
 ];
 
 type Notifs = { unread: number; items: { id: string; kind: string; message: string; read: boolean; createdAt: string }[] };
@@ -84,6 +87,11 @@ export default function Layout() {
         {me?.role === "AUDITOR" && (
           <div className="no-print mb-4 rounded-lg border border-violet-200 bg-violet-50 px-4 py-2 text-sm text-violet-700">
             Auditor view — read-only. You can approve or reject evidence on each framework page.
+          </div>
+        )}
+        {me?.role === "VIEWER" && (
+          <div className="no-print mb-4 rounded-lg border border-slate-200 bg-slate-100 px-4 py-2 text-sm text-slate-600">
+            Viewer — read-only access to dashboards, evidence, monitoring and reports.
           </div>
         )}
         <Outlet />

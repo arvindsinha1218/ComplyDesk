@@ -37,7 +37,7 @@ export const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateStrin
 export const daysUntil = (d?: string | null) => (d ? Math.floor((new Date(d).getTime() - Date.now()) / 86_400_000) : null);
 export const toDateInput = (d?: string | null) => (d ? d.slice(0, 10) : "");
 
-export type Me = { id: string; name: string; email: string; role: "ADMIN" | "MEMBER" | "AUDITOR"; orgName: string; industry: string; plan: string };
+export type Me = { id: string; name: string; email: string; role: "ADMIN" | "MEMBER" | "AUDITOR" | "VIEWER"; orgName: string; industry: string; plan: string };
 
 export type ReqStatus = "compliant" | "in_review" | "expired" | "missing" | "not_applicable";
 

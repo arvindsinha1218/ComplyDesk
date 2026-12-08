@@ -20,7 +20,7 @@ export default function FrameworkDetail() {
   const [uploadFor, setUploadFor] = useState<string | null>(null);
   const [linkFor, setLinkFor] = useState<string | null>(null);
   const [taskFor, setTaskFor] = useState<FD["requirements"][number] | null>(null);
-  const canWrite = me?.role !== "AUDITOR";
+  const canWrite = !["AUDITOR", "VIEWER"].includes(me?.role ?? "");
   const canReview = me?.role === "ADMIN" || me?.role === "AUDITOR";
 
   const refresh = () => ["framework", "frameworks", "dashboard", "documents", "tasks"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));

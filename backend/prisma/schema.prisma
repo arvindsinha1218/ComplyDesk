@@ -27,6 +27,10 @@ model Organization {
   tasks         Task[]
   notifications Notification[]
   activity      Activity[]
+  domains       Domain[]
+  findings      Finding[]
+  channels      AlertChannel[]
+  apiKeys       ApiKey[]
 }
 
 model User {
@@ -34,7 +38,7 @@ model User {
   email     String       @unique
   name      String
   password  String
-  role      String       @default("MEMBER") // ADMIN | MEMBER | AUDITOR (read-only + evidence review)
+  role      String       @default("MEMBER") // ADMIN | MEMBER | AUDITOR (read-only + evidence review) | VIEWER (read-only)
   orgId     String
   org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   createdAt DateTime     @default(now())
@@ -141,4 +145,110 @@ model Activity {
   action    String
   detail    String?
   createdAt DateTime     @default(now())
+}
+
+// ---------------- Domain & external attack-surface monitoring ----------------
+
+model Domain {
+  id              String       @id @default(cuid())
+  orgId           String
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  hostname        String
+  monitoring      Boolean      @default(true)
+  leadDays        Int          @default(30) // alert lead time before cert / registration expiry
+  badgeToken      String       @unique @default(cuid())
+  scanning        Boolean      @default(false)
+  // Latest snapshot (denormalised from the last ScanRun for fast lists)
+  score           Int?         // security score 0–100 (higher is better)
+  riskScore       Int?         // 0 = no problem found, 100 = expired/untrusted cert or expired registration
+  sslExpiresAt    DateTime?
+  sslIssuer       String?
+  sslGrade        String?
+  tlsVersion      String?
+  domainExpiresAt DateTime?
+  registrar       String?
+  uptime          String?      // up | down
+  responseMs      Int?
+  lastCheckedAt   DateTime?
+  lastError       String?
+  createdAt       DateTime     @default(now())
+  runs            ScanRun[]
+  baselines       Baseline[]
+  findings        Finding[]
+
+  @@unique([orgId, hostname])
+}
+
+model ScanRun {
+  id        String   @id @default(cuid())
+  domainId  String
+  domain    Domain   @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  trigger   String   @default("schedule") // schedule | manual | api
+  score     Int
+  riskScore Int
+  results   String   // JSON: per-check results
+  createdAt DateTime @default(now())
+
+  @@index([domainId, createdAt])
+}
+
+/// Last-known state for stateful checks (dns, defacement, whoisPrivacy, mixedContent, subdomains).
+model Baseline {
+  domainId  String
+  domain    Domain   @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  kind      String
+  data      String   // JSON
+  updatedAt DateTime @updatedAt
+
+  @@id([domainId, kind])
+}
+
+model Finding {
+  id             String       @id @default(cuid())
+  orgId          String
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  domainId       String
+  domain         Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  check          String
+  key            String       // stable identity within the domain, e.g. "headers:hsts"
+  severity       String       // critical | high | medium | low | info
+  title          String
+  detail         String?
+  recommendation String?
+  status         String       @default("open") // open | resolved | accepted
+  taskId         String?
+  firstSeenAt    DateTime     @default(now())
+  lastSeenAt     DateTime     @default(now())
+  resolvedAt     DateTime?
+
+  @@unique([domainId, key])
+  @@index([orgId, status])
+}
+
+model AlertChannel {
+  id        String       @id @default(cuid())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  type      String       // email | slack | teams | discord | webhook | splunk
+  name      String
+  target    String       // email address or URL
+  secret    String?      // Splunk HEC token / webhook signing secret
+  events    String       @default("expiry,findings,downtime,dns_change")
+  enabled   Boolean      @default(true)
+  lastError String?
+  createdAt DateTime     @default(now())
+}
+
+model ApiKey {
+  id         String       @id @default(cuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name       String
+  prefix     String       // first characters, shown in the UI
+  hash       String       @unique // sha256 of the full key; the key itself is shown once
+  scopes     String       @default("read") // "read" or "read,write"
+  createdBy  String
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime     @default(now())
 }
